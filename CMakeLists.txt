@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(trackpad VERSION 0.1.0 LANGUAGES CXX)
+add_executable(trackpad src/main.cpp)
+target_compile_features(trackpad PRIVATE cxx_std_20)
+target_compile_options(trackpad PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_definitions(trackpad PRIVATE VERSION="${PROJECT_VERSION}")
+enable_testing()
+add_test(NAME cli COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/cli.sh $<TARGET_FILE:trackpad>)

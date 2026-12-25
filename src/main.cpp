@@ -1,0 +1,52 @@
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <sstream>
+#include <string_view>
+#include <unistd.h>
+
+using namespace std;
+
+namespace {
+const char* env(const char* name, const char* fallback = "unknown") {
+    const char* value = getenv(name);
+    return value && *value ? value : fallback;
+}
+
+string audio_tool() {
+    istringstream paths(env("PATH", ""));
+    for (string dir; getline(paths, dir, ':');) {
+        auto file = filesystem::path(dir) / "wpctl";
+        error_code error;
+        if (filesystem::is_regular_file(file, error) && access(file.c_str(), X_OK) == 0)
+            return file.string();
+    }
+    return "wpctl not found";
+}
+
+void doctor() {
+    string devices;
+    error_code error;
+    for (const auto& entry : filesystem::directory_iterator("/sys/class/backlight", error)) {
+        if (!devices.empty()) devices += ", ";
+        devices += entry.path().filename().string();
+    }
+    cout << "Desktop: " << env("XDG_CURRENT_DESKTOP")
+              << "\nSession: " << env("XDG_SESSION_TYPE")
+              << "\nAudio utility: " << audio_tool()
+              << "\nBacklight devices: " << (devices.empty() ? "none detected" : devices)
+              << '\n';
+}
+}
+
+int main(int argc, char** argv) {
+    constexpr auto usage = "Usage: trackpad [doctor|--help|--version]\n";
+    string_view command = argc == 2 ? argv[1] : "";
+    if (command == "--help") cout << usage;
+    else if (command == "--version") cout << "trackpad " VERSION "\n";
+    else if (command == "doctor") doctor();
+    else {
+        cerr << usage;
+        return 2;
+    }
+}
