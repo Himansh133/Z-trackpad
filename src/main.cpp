@@ -1,3 +1,4 @@
+#include "service.hpp"
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -40,8 +41,11 @@ void doctor() {
 }
 
 int main(int argc, char** argv) {
-    constexpr auto usage = "Usage: trackpad [doctor|--help|--version]\n";
+    constexpr auto usage = "Usage: trackpad [status|stop|doctor|--help|--version]\n";
     string_view command = argc == 2 ? argv[1] : "";
+    if (argc == 1) return run_service(Command::Start);
+    if (command == "status") return run_service(Command::Status);
+    if (command == "stop") return run_service(Command::Stop);
     if (command == "--help") cout << usage;
     else if (command == "--version") cout << "trackpad " VERSION "\n";
     else if (command == "doctor") doctor();
