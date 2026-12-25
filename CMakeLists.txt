@@ -34,3 +34,7 @@ target_include_directories(observer PUBLIC ${EVDEV_INCLUDE} PRIVATE ${SYSTEMD_IN
 target_link_libraries(observer PUBLIC devices ${EVDEV_LIBRARY} PRIVATE ${SYSTEMD_LIBRARY})
 target_link_libraries(trackpad PRIVATE observer)
 add_unit(observer observer)
+
+target_sources(observer PRIVATE src/safety.cpp)
+add_unit(safety observer)
+set_tests_properties(safety PROPERTIES TIMEOUT 5)

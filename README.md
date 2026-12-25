@@ -2,7 +2,7 @@
 
 [10-step implementation plan](docs/superpowers/plans/2026-12-26-trackpad.md) · [Feature requirements](feature.md)
 
-Steps 1–4 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
+Steps 1–5 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
 
 ## Try it on your computer
 
@@ -33,7 +33,7 @@ The script needs GCC with C++20 support, Make, libudev-dev, libevdev-dev, libsys
 
 ## When can I try trackpad controls?
 
-Steps 5 and 6 cover overload recovery and safe switching. Step 7 adds configurable actions. The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
+Step 6 will test safe switching. Step 7 adds configurable actions. The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
 
 ## Detect hardware and check access
 
@@ -65,3 +65,11 @@ If more than one pad is present, use `./build/trackpad observe 'ID'` with the ex
 Press Ctrl+C to exit. The observer uses a read-only file descriptor, waits for input and logind notifications, and exits on lock, session deactivation, sleep, stream loss or disconnect. Start it again after unlocking or reconnecting. A regular desktop session with logind is required.
 
 For hardware validation, compare pointer movement and scrolling with the observer off and on. Confirm a session lock ends the observer. For latency, use identical high-speed video trials timing first physical movement to cursor movement in each mode. Compare median and p99 across repeated trials. A synthetic demo cannot establish hardware latency.
+
+## Check overload recovery
+
+Run `./check.sh` to rebuild, then `./build/test_safety` to see the watchdog test and measured shutdown time. It creates disposable test processes and never opens an input device.
+
+Live `observe` compares each complete frame with the monotonic clock. Three consecutive frames over 25 ms late end observation. A timely frame resets the count. Stream loss or disconnect ends observation immediately. Restart explicitly with `./build/trackpad observe`. The independent management service stays idle and holds no touchpad handle.
+
+The 250 ms watchdog currently supervises a simulated owner only. The test checks that an idle loop can report progress without finger movement and that a frozen process is terminated and reaped. Ordinary observation adds no watchdog timer. Real exclusive control and device recovery remain disabled pending step 6. Scheduling delays can extend the measured timeout.

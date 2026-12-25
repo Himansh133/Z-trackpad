@@ -1,3 +1,5 @@
+#include "safety.hpp"
+#include <ctime>
 #include "observer.hpp"
 #include "device.hpp"
 #include "session.hpp"
@@ -100,6 +102,7 @@ int observe(string_view id) {
 
     cout << "Observing " << pad.name << " (read-only). Ctrl+C to stop." << endl;
     pollfd inputs[] = {{session.fd(), POLLIN, 0}, {fd, POLLIN, 0}};
+    InputSafety safety;
     Frame last;
     last.count = -1;
     for (;;) {
@@ -116,12 +119,22 @@ int observe(string_view id) {
         Frame frame;
         for (;;) {
             auto result = read_frame(raw, frame);
-            if (result == FrameResult::Lost) throw runtime_error("Input stream lost. Restart observe.");
             if (result == FrameResult::Pending) break;
             // A busy device can keep libevdev readable across a session switch.
-            if (!session.active()) {
+            if (result == FrameResult::Ready && !session.active()) {
                 cout << "Observation ended on session change.\n";
                 return 0;
+            }
+            chrono::microseconds age{};
+            if (result == FrameResult::Ready) {
+                timespec now{};
+                if (clock_gettime(CLOCK_MONOTONIC, &now) != 0)
+                    throw runtime_error("Cannot verify input timestamps.");
+                age = chrono::microseconds(now.tv_sec * 1000000LL + now.tv_nsec / 1000 - frame.time_us);
+            }
+            if (safety.should_stop(result, age)) {
+                if (result == FrameResult::Lost) throw runtime_error("Input stream lost. Restart observe.");
+                throw runtime_error("Input processing fell behind. Observation stopped. Restart manually.");
             }
             if (last.count != frame.count || last.left != frame.left ||
                 last.right != frame.right || last.middle != frame.middle) show(frame);
