@@ -2,7 +2,7 @@
 
 [10-step implementation plan](docs/superpowers/plans/2026-12-26-trackpad.md) · [Feature requirements](feature.md)
 
-Steps 1 and 2 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
+Steps 1–3 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
 
 ## Try it on your computer
 
@@ -22,15 +22,30 @@ The service uses a private socket and lock in your session's XDG_RUNTIME_DIR. A 
 
 ## Change and test
 
-Edit [the CLI](src/main.cpp) or [the service](src/service.cpp). Stop any running copy, then rebuild and run both CTest suites.
+Edit [the CLI](src/main.cpp) or [the service](src/service.cpp). Stop any running copy, then rebuild and run all CTest suites.
 
 ```sh
 ./check.sh
 ./build/trackpad
 ```
 
-The script needs GCC with C++20 support, Make and CMake 3.20 or later. On this computer it can use the local CMake copy in build/tools. A fresh checkout or removal of that directory requires CMake on PATH. Tests use their own temporary runtime directory. They do not stop your normal service.
+The script needs GCC with C++20 support, Make, libudev-dev and CMake 3.20 or later. On this computer it can use the local CMake copy in build/tools. A fresh checkout or removal of that directory requires CMake on PATH. Tests use their own temporary runtime directory. They do not stop your normal service.
 
 ## When can I try trackpad controls?
 
-Step 3 will identify hardware. Step 4 will observe input passively. Steps 5 and 6 cover overload recovery and safe switching. Step 7 adds configurable actions. The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
+Step 4 will observe input passively. Steps 5 and 6 cover overload recovery and safe switching. Step 7 adds configurable actions. The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
+
+## Detect hardware and check access
+
+Run `./build/trackpad doctor` after connecting or reconnecting a device. It reads udev metadata without opening input streams. The ID uses vendor, product and device identity or port path. Moving ports can change it. Event numbers are temporary. With multiple touchpads, use a unique ID. Identical IDs are rejected.
+
+If access is denied, an administrator can grant a temporary read-only ACL to your account for just the verified touchpad. In a terminal, set `node` to the current touchpad path from doctor and confirm the device name and touchpad tag immediately before granting access. Skip this on shared systems where broader session access is a concern.
+
+```sh
+node=/dev/input/event4  # example only, check doctor first
+cat "/sys/class/input/${node##*/}/device/name"
+udevadm info -q property "$node" | grep '^ID_INPUT_TOUCHPAD=1$' &&
+    sudo setfacl -m "u:$USER:r--" "$node"
+```
+
+For a new ACL, undo with `sudo setfacl -x "u:$USER" "$node"` after confirming the same device. This grant can outlast a session until revoked or the node is recreated. Avoid running the utility as root or granting the entire input group. The application never changes permissions.

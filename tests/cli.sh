@@ -14,3 +14,4 @@ for args in 'unknown' 'doctor extra'; do
     "$app" $args || code=$?
     test "$code" = 2
 done
+echo "$report" | grep '^Touchpads:'

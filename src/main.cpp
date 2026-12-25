@@ -1,3 +1,4 @@
+#include "device.hpp"
 #include "service.hpp"
 #include <cstdlib>
 #include <filesystem>
@@ -37,10 +38,18 @@ void doctor() {
               << "\nAudio utility: " << audio_tool()
               << "\nBacklight devices: " << (devices.empty() ? "none detected" : devices)
               << '\n';
+    auto pads = discover_touchpads();
+    cout << "Touchpads: " << pads.size() << "\n";
+    for (const auto& pad : pads) {
+        cout << "  " << pad.name << " (" << pad.node << ")\n"
+             << "  ID: " << pad.id << "\n"
+             << "  Multitouch slots: " << (pad.multitouch ? "yes" : "no") << "\n"
+             << "  Access: " << (pad.readable ? "readable" : "denied (see README.md)") << "\n";
+    }
 }
 }
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
     constexpr auto usage = "Usage: trackpad [status|stop|doctor|--help|--version]\n";
     string_view command = argc == 2 ? argv[1] : "";
     if (argc == 1) return run_service(Command::Start);
@@ -53,4 +62,8 @@ int main(int argc, char** argv) {
         cerr << usage;
         return 2;
     }
+}
+catch (const exception& error) {
+    cerr << error.what() << '\n';
+    return 1;
 }
