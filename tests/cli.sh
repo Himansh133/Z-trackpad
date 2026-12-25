@@ -15,3 +15,9 @@ for args in 'unknown' 'doctor extra'; do
     test "$code" = 2
 done
 echo "$report" | grep '^Touchpads:'
+"$app" observe --demo | grep "Contacts: 2"
+counts=$("$app" observe --demo | awk '/^Contacts:/ {print $2}' | paste -sd, -)
+test "$counts" = "0,1,2,1,0"
+code=0
+"$app" observe /dev/input/event4 || code=$?
+test "$code" = 1

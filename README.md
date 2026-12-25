@@ -2,7 +2,7 @@
 
 [10-step implementation plan](docs/superpowers/plans/2026-12-26-trackpad.md) · [Feature requirements](feature.md)
 
-Steps 1–3 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
+Steps 1–4 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
 
 ## Try it on your computer
 
@@ -29,11 +29,11 @@ Edit [the CLI](src/main.cpp) or [the service](src/service.cpp). Stop any running
 ./build/trackpad
 ```
 
-The script needs GCC with C++20 support, Make, libudev-dev and CMake 3.20 or later. On this computer it can use the local CMake copy in build/tools. A fresh checkout or removal of that directory requires CMake on PATH. Tests use their own temporary runtime directory. They do not stop your normal service.
+The script needs GCC with C++20 support, Make, libudev-dev, libevdev-dev, libsystemd-dev and CMake 3.20 or later. On this computer it can use the local CMake copy and headers in build/tools. A fresh checkout or removal of that directory requires CMake on PATH. Tests use their own temporary runtime directory. They do not stop your normal service.
 
 ## When can I try trackpad controls?
 
-Step 4 will observe input passively. Steps 5 and 6 cover overload recovery and safe switching. Step 7 adds configurable actions. The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
+Steps 5 and 6 cover overload recovery and safe switching. Step 7 adds configurable actions. The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
 
 ## Detect hardware and check access
 
@@ -49,3 +49,19 @@ udevadm info -q property "$node" | grep '^ID_INPUT_TOUCHPAD=1$' &&
 ```
 
 For a new ACL, undo with `sudo setfacl -x "u:$USER" "$node"` after confirming the same device. This grant can outlast a session until revoked or the node is recreated. Avoid running the utility as root or granting the entire input group. The application never changes permissions.
+
+## Observe contacts in the terminal
+
+The foreground observer runs independently of the background service. Start with the synthetic example, which needs no permissions. Then check the device and, if readable, try live mode.
+
+```sh
+./build/trackpad observe --demo
+./build/trackpad doctor
+./build/trackpad observe
+```
+
+If more than one pad is present, use `./build/trackpad observe 'ID'` with the exact ID from doctor. Touch with one finger, add a second, then lift both. Expect contact counts of 1, 2 and 0. Button states are ordered left, middle, right. Output only changes when a count or button changes. Coordinates stay in memory. No clicks or gestures are generated or suppressed.
+
+Press Ctrl+C to exit. The observer uses a read-only file descriptor, waits for input and logind notifications, and exits on lock, session deactivation, sleep, stream loss or disconnect. Start it again after unlocking or reconnecting. A regular desktop session with logind is required.
+
+For hardware validation, compare pointer movement and scrolling with the observer off and on. Confirm a session lock ends the observer. For latency, use identical high-speed video trials timing first physical movement to cursor movement in each mode. Compare median and p99 across repeated trials. A synthetic demo cannot establish hardware latency.

@@ -1,3 +1,4 @@
+#include "observer.hpp"
 #include "device.hpp"
 #include "service.hpp"
 #include <cstdlib>
@@ -50,9 +51,11 @@ void doctor() {
 }
 
 int main(int argc, char** argv) try {
-    constexpr auto usage = "Usage: trackpad [status|stop|doctor|--help|--version]\n";
+    constexpr auto usage = "Usage: trackpad [status|stop|doctor|observe [ID or --demo]|--help|--version]\n";
     string_view command = argc == 2 ? argv[1] : "";
     if (argc == 1) return run_service(Command::Start);
+    if ((argc == 2 || argc == 3) && string_view(argv[1]) == "observe")
+        return observe(argc == 3 ? argv[2] : "");
     if (command == "status") return run_service(Command::Status);
     if (command == "stop") return run_service(Command::Stop);
     if (command == "--help") cout << usage;
