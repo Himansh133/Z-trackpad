@@ -113,14 +113,15 @@ TouchpadReader::~TouchpadReader() {
     close(fd);
 }
 
-int observe(string_view id) {
-    if (id == "--demo") return demo();
+int observe(string_view id, const FrameHandler& on_frame, string_view instructions) {
+    if (!on_frame && id == "--demo") return demo();
     if (geteuid() == 0) throw runtime_error("Run observe as your desktop user.");
     auto pad = select_touchpad(discover_touchpads(), id);
     Session session;
     TouchpadReader reader(pad);
     int fd = reader.fd;
     cout << "Observing " << pad.name << " (read-only). Ctrl+C to stop." << endl;
+    if (!instructions.empty()) cout << instructions << endl;
     pollfd inputs[] = {{session.fd(), POLLIN, 0}, {fd, POLLIN, 0}};
     InputSafety safety;
     Frame last;
@@ -155,6 +156,10 @@ int observe(string_view id) {
             if (safety.should_stop(result, age)) {
                 if (result == FrameResult::Lost) throw runtime_error("Input stream lost. Restart observe.");
                 throw runtime_error("Input processing fell behind. Observation stopped. Restart manually.");
+            }
+            if (on_frame) {
+                if (on_frame(frame, reader.raw)) return 0;
+                continue;
             }
             if (last.count != frame.count || last.left != frame.left ||
                 last.right != frame.right || last.middle != frame.middle) show(frame);

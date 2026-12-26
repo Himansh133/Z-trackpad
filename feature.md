@@ -14,27 +14,24 @@ Keep the stripped executable and default configuration below 2 MiB on disk as an
 
 On the development laptop, a temporary stripped C++20 probe linked to the installed libevdev and libudev libraries used 14,568 bytes on disk. With a 64 KiB buffer and a blocking wait it measured 3,520 KiB RSS and 425 KiB PSS. It did no device processing. Measure the finished service and supervisor together at idle and under load before claiming the budget is met.
 
-## Architecture C and automatic shutdown
+## Passive observation and automatic shutdown
 
 **Normal mode.** Linux delivers input directly through libinput to GNOME. A passive observer can read events independently. Never grab, buffer or replay ordinary pointer movement. If the observer exits, the desktop continues using the same physical device. No Bluetooth reconnection or switch to another trackpad is required.
 
-**Special mode.** Require deliberate activation before taking exclusive control. A Linux device grab covers the entire device and cannot retract earlier events. Start only at a clean boundary with all contacts and buttons released. A hold that begins while GNOME is tracking fingers may need a lift before drawing. Keep any feature that cannot safely meet this constraint disabled. Release on completion or cancellation.
+**Zone controls.** The exclusive handoff trial disrupted native input on the ASUS touchpad. Never take exclusive control, including during tests. Preview the detected action on lift and keep GNOME input active. In confirmation mode close the reader before prompting for explicit approval. Native taps may still click the focused application. Opt-in volume mode only acts on right-edge slides and caps changes at five percentage points per lift.
 
 **Overload.** Shut down enhancements automatically when the service cannot keep up. Measure input event age using a common monotonic clock and monitor progress of the input loop. As an initial test threshold, trip on three successive input frames more than 25 ms late. Treat a lost event stream (`SYN_DROPPED`) or a device error as an immediate fault. High CPU utilization alone can occur while input is still responsive.
 
 **Recovery sequence**
 
-1. Stop accepting actions, discard pending work and release any exclusive grab immediately. Never wait for a slow application launch, logging or a finger lift to release the device.
-2. Close device handles and exit. Leave custom controls off until manual restart. Configure the service manager to avoid restart loops. On restart, rediscover the selected device and wait for a clean contact state.
-3. If the input loop itself hangs, a timer inside that loop cannot rescue it. During exclusive mode require an independent supervisor that terminates the sole grab owner on missed progress. Start with a 250 ms timeout for testing. Keep the grabbed descriptor private and prevent inheritance. Never enter exclusive mode if supervision is unavailable.
-
-The watchdog must check that the loop responds even when fingers are stationary. Arm periodic checks only during exclusive mode. A fully stalled kernel or starved supervisor can delay recovery. No userspace design can guarantee a hard deadline under those conditions. A finger lift may be needed after a forced release.
+1. Discard pending work, close the reader and exit on input loss, session changes or sustained lag.
+2. Leave observation off until a manual restart. The independent watchdog is exercised with simulated processes only. A stalled observer must never block native pointer input.
 
 ### Resource targets and release checks
 
 - Use blocking event waits, bounded buffers and an on-demand settings UI. Aim for under 10 MiB total background RSS, under 0.1% idle CPU and no periodic idle wakeups.
 - Compare service off and on under identical idle, pointing and heavy CPU workloads. Record memory, wakeups, battery discharge and median and p99 cursor latency. Require no measurable ordinary pointer regression beyond baseline variation.
-- With a backup mouse available, simulate late frames, queue overflow, a stopped grab owner and a crash. Verify that the next fresh touch moves the pointer, clicks and scrolls normally with no delayed action, stuck button or automatic re-grab. Measure time from fault to recovery.
+- With a backup mouse available, simulate late frames, queue overflow, a stopped observer and a crash. Verify that the next fresh touch moves the pointer, clicks and scrolls normally with no delayed action, stuck button or automatic restart. Measure time from fault to recovery.
 - Repeat after suspend, session lock and device disconnect. Test the built-in pad and Apple Magic Trackpad separately, including Bluetooth reconnect. Only the built-in device was detected during inspection.
 
 ## Gesture map
@@ -52,7 +49,7 @@ Use installed desktop entries or configured web URLs. Opening an assistant is se
 
 Ubuntu 24.04, GNOME Shell 46 on Wayland. The ASUP1303:00 093A:3003 touchpad advertises multitouch slots, tracking IDs and absolute X/Y coordinates. These let a reader follow contacts across frames. The capability bits alone do not prove three reliable simultaneous positions. Measure slot count, coordinate ranges, resolution and edge tracking on the device before choosing zone sizes. Discover it through udev because the current event4 number can change.
 
-The current account cannot directly read the touchpad event node or write to /dev/uinput. Limit access to the identified touchpad. Avoid broad input group membership, which could expose keyboards. Keep app launching and desktop actions in the active user session. Stop on lock or session switch and discard unfinished gestures.
+Access to the touchpad event node can expire on device recreation. Limit access to the identified touchpad. Avoid broad input group membership, which could expose keyboards. Keep app launching and desktop actions in the active user session. Stop on lock or session switch and discard unfinished gestures.
 
 ## The main tradeoff
 
@@ -62,7 +59,6 @@ GNOME uses three fingers horizontally to change workspaces and vertically to ope
 | --- | --- | --- |
 | Focused drawing window | Test letter recognition using one finger and ordinary pointer motion with no special permissions | Requires opening the window. Cannot validate physical edges or global three-finger input. |
 | Read-only touchpad observer | Preserve the native pointer path in normal mode | Needs scoped device access. GNOME still receives the gestures. |
-| Exclusive touchpad filter and virtual touchpad | Can withhold claimed gestures and forward the rest to GNOME | Requires privileged device handling. Buffering adds latency and mistakes can interrupt normal input. |
 
 For the keyboard-free version, try a stationary three-finger hold of about 250 ms before drawing. An immediate swipe belongs to GNOME. A hold only signals intent. It does not suppress GNOME by itself. If the delay feels awkward, a shortcut that opens a one-finger drawing window is the simplest fallback. It avoids reading keyboard events or taking over the touchpad.
 
@@ -74,7 +70,7 @@ For the keyboard-free version, try a stationary three-finger hold of about 250 m
 
 ## Before enabling global controls
 
-Verify the shutdown checks above before enabling exclusive mode. Check dragging, palm rejection, typing, two-finger scrolling and fast workspace swipes. Postpone corner taps if suppressing the first click makes ordinary clicks feel slow.
+Verify the shutdown checks in passive preview. Check dragging, palm rejection, typing, two-finger scrolling and fast workspace swipes. Do not suppress native clicks.
 
 Use the installed wpctl for bounded volume steps. The laptop exposes intel_backlight. Verify session brightness control before enabling the left slider and keep a nonzero minimum. Treat haptic feedback as optional until hardware support is confirmed.
 

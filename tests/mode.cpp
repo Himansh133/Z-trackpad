@@ -1,60 +1,44 @@
 #include "mode.hpp"
 #include <cassert>
-#include <csignal>
-#include <fcntl.h>
-#include <sys/file.h>
-#include <unistd.h>
-#include <iostream>
+#include <sstream>
 
 using namespace std;
 
 int main() {
-    bool held = false;
-    int releases = 0;
-    InputState clean{true, true, true, false, false};
-    SpecialMode mode([&](bool grab) {
-        assert(held != grab);
-        held = grab;
-        if (!grab) ++releases;
-        return true;
-    });
-    for (int i = 0; i < 5; ++i) {
-        auto state = clean;
-        bool* flags[] = {&state.activated, &state.supervised, &state.active_session,
-                         &state.contacts, &state.buttons};
-        *flags[i] = !*flags[i];
-        assert(!mode.try_enter_special(state) && !held);
-    }
-    SpecialMode denied([](bool) { return false; });
-    assert(!denied.try_enter_special(clean));
-    for (int fault = 0; fault < 3; ++fault) {
-        assert(mode.try_enter_special(clean) && held);
-        assert(!mode.try_enter_special(clean));
-        assert(mode.check(true, true, false));
-        assert(!mode.check(fault != 0, fault != 1, fault == 2));
-        mode.release();
-        assert(!held && releases == fault + 1);
-    }
-    // A kernel file lock models exclusive ownership across child death.
-    char path[] = "/tmp/trackpad-mode-XXXXXX";
-    int probe = mkstemp(path);
-    assert(probe >= 0);
-    for (int signal : {SIGKILL, SIGSTOP}) {
-        auto result = supervise_owner([&](int heartbeat) {
-            close(probe);
-            int fd = open(path, O_RDONLY | O_CLOEXEC);
-            SpecialMode owner([&](bool grab) {
-                return flock(fd, grab ? LOCK_EX | LOCK_NB : LOCK_UN) == 0;
-            });
-            if (!owner.try_enter_special(clean) || !report_progress(heartbeat)) return 1;
-            raise(signal);
-            return 0;
-        });
-        assert(result == (signal == SIGSTOP ? OwnerExit::TimedOut : OwnerExit::Failed));
-        assert(flock(probe, LOCK_EX | LOCK_NB) == 0);
-        assert(flock(probe, LOCK_UN) == 0);
-    }
-    close(probe);
-    unlink(path);
-    cout << "Simulated cancellation, session loss, overload, crash and hang released ownership.\n";
+    ZonePreview preview({}, {0,1000,0,1000});
+    ostringstream out;
+    Frame frame;
+    auto feed = [&](int x, int y, int count) {
+        frame.count = count;
+        frame.contacts[0] = {1, x, y};
+        frame.time_us += 50000;
+        return preview.update(frame, out);
+    };
+    auto lift = [&]() { return feed(0,0,0); };
+    assert(!feed(500,500,1) && !feed(980,400,1) && !lift());
+    assert(out.str().find("outside") != string::npos);
+    assert(!feed(980,500,1) && !feed(980,490,1) && !lift());
+    assert(out.str().find("10%") != string::npos);
+    assert(!feed(980,500,1) && !feed(980,350,1));
+    auto action = lift();
+    assert(action && action->name == "volume-up" && !lift());
+    assert(out.str().find("Preview: volume-up") != string::npos);
+    assert(!feed(10,10,1) && !lift());
+    assert(out.str().find("First corner tap") != string::npos);
+    assert(!feed(10,10,1) && lift().value().name == "https://claude.ai");
+
+    Config config;
+    config.corners[1] = "volume-up";
+    config.top_enabled = true;
+    config.top[1] = "volume-down";
+    preview = ZonePreview(config, {0,1000,0,1000}, ZoneMode::Volume);
+    assert(!feed(970,700,1) && !feed(900,300,1));
+    auto up = lift();
+    assert(up && up->name == "volume-up" && up->step == 5);
+    assert(!feed(910,300,1) && !feed(850,700,1));
+    auto down = lift();
+    assert(down && down->name == "volume-down" && down->step == 5);
+    assert(!feed(20,400,1) && !feed(20,700,1) && !lift());
+    assert(!feed(970,10,1) && !lift() && !feed(970,10,1) && !lift());
+    assert(!feed(500,10,1) && !lift());
 }

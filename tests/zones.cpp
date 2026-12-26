@@ -20,6 +20,9 @@ int main() {
     auto tap = [&](int x, int y) { assert(!touch(x,y)); return lift(); };
     assert(!touch(500,500) && !touch(980,500) && !touch(980,200) && !lift());
     assert(!touch(980,500) && !touch(980,480) && !lift());
+    assert(!touch(970,600) && !touch(860,400));
+    assert(lift().value().name == "volume-up");
+    assert(!touch(970,500) && !touch(650,250) && !lift());
     assert(!touch(980,500) && !touch(980,390));
     auto volume = lift();
     assert(volume && volume->name == "volume-up" && volume->step == 5);
@@ -28,6 +31,9 @@ int main() {
     assert(!touch(980,150) && !touch(980,850));
     auto capped = lift();
     assert(capped && capped->name == "volume-down" && capped->step == 20);
+    // A slide starting in the edge can finish inside a corner.
+    assert(!touch(970,500) && !touch(970,50));
+    assert(lift().value().name == "volume-up");
     assert(!touch(20,500) && !touch(20,800));
     auto brightness = lift();
     assert(brightness && brightness->name == "brightness-down" && brightness->step == 15);

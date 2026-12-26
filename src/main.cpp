@@ -54,16 +54,19 @@ void doctor() {
 }
 
 int main(int argc, char** argv) try {
-    constexpr auto usage = "Usage: trackpad [status|stop|doctor|zones --demo|zones --backup-mouse ID|action NAME [--run]|observe [ID or --demo]|handoff --backup-mouse ID|--help|--version]\n";
+    constexpr auto usage = "Usage: trackpad [status|stop|doctor|zones --demo|zones --preview [ID]|zones --volume [ID]|zones --confirm [ID]|action NAME [--run]|observe [ID or --demo]|--help|--version]\n";
     string_view command = argc == 2 ? argv[1] : "";
     if (argc == 1) return run_service(Command::Start);
     if (argc == 3 && string_view(argv[1]) == "zones" && string_view(argv[2]) == "--demo") return zone_demo();
-    if (argc == 4 && string_view(argv[1]) == "zones" && string_view(argv[2]) == "--backup-mouse")
-        return zone_trial(argv[3]);
+    if ((argc == 3 || argc == 4) && string_view(argv[1]) == "zones") {
+        string_view option = argv[2];
+        string_view id = argc == 4 ? argv[3] : "";
+        if (option == "--preview") return zone_observe(id, ZoneMode::Preview);
+        if (option == "--confirm") return zone_observe(id, ZoneMode::Confirm);
+        if (option == "--volume") return zone_observe(id, ZoneMode::Volume);
+    }
     if ((argc == 3 || (argc == 4 && string_view(argv[3]) == "--run")) && string_view(argv[1]) == "action")
         return action_command(argv[2], argc == 4);
-    if (argc == 4 && string_view(argv[1]) == "handoff" && string_view(argv[2]) == "--backup-mouse")
-        return handoff(argv[3]);
     if ((argc == 2 || argc == 3) && string_view(argv[1]) == "observe")
         return observe(argc == 3 ? argv[2] : "");
     if (command == "status") return run_service(Command::Status);

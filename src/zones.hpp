@@ -14,10 +14,11 @@ class Zones {
     double x0{}, y0{}, y{};
     int64_t down{}, up{};
     bool blocked = false;
+    std::string_view hint;
 public:
     Zones(Config config, Bounds bounds) : config(config), bounds(bounds) {}
+    std::string_view feedback() const { return hint; }
     std::optional<Action> match_zone(const Frame& frame);
 };
 
 int zone_demo();
-int zone_trial(std::string_view id);

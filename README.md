@@ -2,7 +2,7 @@
 
 [10-step implementation plan](docs/superpowers/plans/2026-12-26-trackpad.md) · [Feature requirements](feature.md)
 
-Steps 1–8 provide a C++20 command-line tool and background service for Ubuntu 24.04. Background controls are disabled. The foreground zone trial is opt-in. The service waits for management commands and never opens an input device. There is no window or tray icon.
+Steps 1–8 provide a C++20 command-line tool and background service for Ubuntu 24.04. Background controls are disabled. Version 0.2.0 uses passive input throughout. Rebuild older copies before testing. The service waits for management commands and never opens an input device. There is no window or tray icon.
 
 ## Try it on your computer
 
@@ -33,7 +33,7 @@ The script needs GCC with C++20 support, Make, libudev-dev, libevdev-dev, libsys
 
 ## When can I try trackpad controls?
 
-Use the zone demo below to preview your mappings. Drawing is planned for step 9. Step 10 checks performance and packages the release.
+Run `./build/trackpad zones --preview` for detection only. Run `./build/trackpad zones --volume` for live volume adjustment. Press Ctrl+C to stop. Drawing is planned for step 9. Step 10 checks performance and packages the release.
 
 ## Detect hardware and check access
 
@@ -72,13 +72,7 @@ Run `./check.sh` to rebuild, then `./build/test_safety` to see the watchdog test
 
 Live `observe` compares each complete frame with the monotonic clock. Three consecutive frames over 25 ms late end observation. A timely frame resets the count. Stream loss or disconnect ends observation immediately. Restart explicitly with `./build/trackpad observe`. The independent management service stays idle and holds no touchpad handle.
 
-The 250 ms watchdog supervises the handoff trial and simulated owners. The test checks that an idle loop can report progress without finger movement and that a frozen process is terminated and reaped. Ordinary observation adds no watchdog timer. Scheduling delays can extend the measured timeout.
-
-## Test a short handoff
-
-Use a backup mouse and save your work first. With an unlocked local desktop, run `./build/trackpad handoff --backup-mouse 'ID'` using the exact ID from doctor. The flag confirms you have a backup mouse. It does not detect one. Lift all fingers and release all buttons before pressing Enter.
-
-The supervised test temporarily blocks touchpad input for about two seconds. It never replays events or triggers actions. Ctrl+C cancels. Once it ends, lift your fingers, then try a fresh pointer movement, click and scroll. Do not enable controls on a device that fails any check. Neither the service nor the observer grabs devices.
+The 250 ms supervisor test uses simulated processes only. A previous trial took exclusive ownership and the pointer stopped working even after the process exited. Closing an input descriptor could not prove GNOME had recovered. Version 0.2.0 removes both exclusive commands.
 
 ## Configure and preview actions
 
@@ -98,19 +92,23 @@ Run `./build/trackpad zones --demo` for a synthetic preview that reads your conf
 
 | Area | Gesture | Default |
 | --- | --- | --- |
-| Left and right edges | Start in the outer 8%, move vertically by at least 10% of pad height, then lift | Brightness on left, volume on right |
+| Left and right edges | Start in the outer 12%, move vertically by at least 10% of pad height, then lift | Brightness on left, volume on right |
 | Top corners | Double-tap one corner | Claude on left, ChatGPT on right |
 | Bottom corners | Double-tap one corner | Mute on left, play/pause on right |
 | Top strip | Tap a third of the strip between corners | Previous, play/pause, next. Disabled unless top_enabled is true |
 
-Corners reserve the outer 12% of both axes. Each tap lasts at most 200 ms with at most 300 ms between taps. Slides apply one configured step per 10% of vertical travel, capped at 20 percentage points per gesture. Keep inside the same region until lift. Clicks, extra fingers and hardware-reported palms cancel recognition. Hardware without palm reporting can still mistake a palm for a finger.
+Corners reserve the outer 12% of both axes. Each tap lasts at most 200 ms with at most 300 ms between taps. Slides apply one configured step per 10% of vertical travel, capped at 20 percentage points per gesture. After an edge start, the finger may drift up to 18% of pad width from the edge or finish in a corner. Clicks, extra fingers and hardware-reported palms cancel recognition. Hardware without palm reporting can still mistake a palm for a finger.
 
-### Optional supervised device trial
+### Verify on your own laptop
 
-Use a backup mouse and an empty, harmless window to check click suppression. Review your mappings first. With touchpad read access and all contacts lifted, run `./build/trackpad zones --backup-mouse 'ID'` from an interactive terminal. Use the exact ID from doctor.
+1. Run `./build/trackpad --version` and check for 0.2.0 or later. Use `./build/trackpad doctor` to check read access. See the device-specific permission instructions above if needed.
+2. Open an empty window. GNOME receives all normal clicks, taps, scrolling and cursor movement during preview. Keep the pointer away from links and buttons.
+3. Run `./build/trackpad zones --preview`. You may append an exact device ID from doctor. There is no time limit. Check pointer movement, a harmless click and two-finger scrolling.
+4. Start halfway down the outer right edge and slide up about one fifth of the pad height, staying near the edge. Lift. Look for `Preview: volume-up` or a hint about the missed gesture. The preview cannot change your volume.
+5. Press Ctrl+C and check the pointer, clicking and scrolling again. If anything fails, stop testing and report what happened.
 
-1. During the two-second handoff test, check that a tap produces no click in the focused window. Lift and check that ordinary pointing, clicking and scrolling work after release.
-2. Cancel if any check fails. Otherwise return to the terminal and type `VERIFIED` with your hands off the touchpad. No verification is saved.
-3. The selected pad is reserved for one gesture for up to five seconds. All other touches on that pad are suppressed during this window. Ctrl+C cancels. The program releases the device before running the selected action. After a timeout, lift and retouch.
+After these checks, `./build/trackpad zones --confirm` listens until the first match, closes the reader and shows the proposed action. Type `RUN` to apply it once. Enter or Ctrl+C cancels. Normal desktop input remains active throughout. The older handoff and backup-mouse commands are rejected.
 
-This trial can change settings or open a real app. It does not enable permanent shortcuts. Live device recovery and click suppression remain unverified on the development laptop.
+### Live volume only
+
+Run `./build/trackpad zones --volume` after checking the preview. Start about halfway up the right edge, slide up or down and lift. Each recognized swipe immediately requests a change of at most five percentage points through wpctl. Other zones cannot run actions in this mode. Stop with Ctrl+C. GNOME continues to receive all movements and taps, so the cursor can move during swipes. No background service is required. The terminal shows requests. Check the actual level with `wpctl get-volume @DEFAULT_AUDIO_SINK@` in another terminal.

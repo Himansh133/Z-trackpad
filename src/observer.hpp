@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <libevdev/libevdev.h>
 #include <string_view>
 
@@ -17,7 +18,9 @@ struct Frame {
 };
 enum class FrameResult { Pending, Ready, Lost };
 FrameResult capture_frame(libevdev* device, const input_event& event, Frame& frame);
-int observe(std::string_view id);
+using FrameHandler = std::function<bool(const Frame&, libevdev*)>;
+int observe(std::string_view id, const FrameHandler& on_frame = {},
+            std::string_view instructions = {});
 
 struct Touchpad;
 struct TouchpadReader {

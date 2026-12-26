@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(trackpad VERSION 0.1.0 LANGUAGES CXX)
+project(trackpad VERSION 0.2.0 LANGUAGES CXX)
 add_executable(trackpad src/main.cpp src/service.cpp)
 target_compile_features(trackpad PRIVATE cxx_std_20)
 target_compile_options(trackpad PRIVATE -Wall -Wextra -Wpedantic)
@@ -41,6 +41,7 @@ set_tests_properties(safety PROPERTIES TIMEOUT 5)
 
 target_sources(observer PRIVATE src/mode.cpp)
 add_unit(mode observer)
+add_test(NAME passive COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/passive.sh $<TARGET_FILE:trackpad>)
 set_tests_properties(mode PROPERTIES TIMEOUT 5)
 
 find_path(TOML_INCLUDE toml++/toml.hpp HINTS build/tools/usr/include REQUIRED)
