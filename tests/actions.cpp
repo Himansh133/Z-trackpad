@@ -43,13 +43,18 @@ int main() {
     assert(dispatch(resolve(defaults, "bottom_right")).finish());
     fake("gio", "test \"$1\" = open && test \"$2\" = https://claude.ai");
     assert(dispatch(resolve(defaults, "top_left")).finish());
+    fake("gtk-launch", "test \"$1\" = slack");
+    assert(dispatch({"launch-slack"}).finish());
+    fake("gtk-launch", "exit 1");
+    fake("google-chrome", "test \"$*\" = https://app.slack.com/client");
+    assert(dispatch({"launch-slack"}).finish());
     fake("gtk-launch", "exec /bin/sleep 5");
     auto start = steady_clock::now();
     auto task = dispatch(resolve(custom, "top_left"));
     assert(task.pid > 0 && steady_clock::now() - start < 1s);
     assert(!task.finish(true));
     assert(steady_clock::now() - start < 2s);
-    for (auto tool : {"wpctl", "playerctl", "gio", "gtk-launch"})
+    for (auto tool : {"wpctl", "playerctl", "gio", "gtk-launch", "google-chrome"})
         unlink((string(dir) + "/" + tool).c_str());
     rmdir(dir);
 }

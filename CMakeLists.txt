@@ -69,3 +69,6 @@ find_library(XRANDR_LIBRARY NAMES libXrandr.so.2 Xrandr REQUIRED)
 target_sources(actions PRIVATE src/hud.cpp)
 target_include_directories(actions PRIVATE ${CAIRO_INCLUDE} ${X11_INCLUDE})
 target_link_libraries(actions PRIVATE ${CAIRO_LIBRARY} ${X11_LIBRARY} ${XEXT_LIBRARY} ${XRANDR_LIBRARY})
+
+target_sources(observer PRIVATE src/drawing.cpp)
+add_unit(drawing observer)

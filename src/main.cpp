@@ -1,3 +1,4 @@
+#include "drawing.hpp"
 #include "hud.hpp"
 #include "zones.hpp"
 #include "actions.hpp"
@@ -55,8 +56,13 @@ void doctor() {
 }
 
 int main(int argc, char** argv) try {
-    constexpr auto usage = "Usage: trackpad [status|stop|doctor|hud-demo|zones --demo|zones --preview [ID]|zones --sliders [ID]|zones --volume [ID]|zones --brightness [ID]|zones --confirm [ID]|action NAME [--run]|observe [ID or --demo]|--help|--version]\n";
+    constexpr auto usage = "Usage: trackpad [status|stop|doctor|hud-demo|zones --demo|zones --preview [ID]|zones --sliders [ID]|zones --volume [ID]|zones --brightness [ID]|zones --confirm [ID]|draw --preview [ID]|draw --run [ID]|action NAME [--run]|observe [ID or --demo]|--help|--version]\n";
     string_view command = argc == 2 ? argv[1] : "";
+    if ((argc == 3 || argc == 4) && string_view(argv[1]) == "draw") {
+        string_view option = argv[2];
+        if (option == "--preview" || option == "--run")
+            return drawing_observe(argc == 4 ? argv[3] : "", option == "--run");
+    }
     if (argc == 1) return run_service(Command::Start);
     if (argc == 3 && string_view(argv[1]) == "zones" && string_view(argv[2]) == "--demo") return zone_demo();
     if ((argc == 3 || argc == 4) && string_view(argv[1]) == "zones") {

@@ -46,7 +46,12 @@ ActionResult dispatch(const Action& action) {
         execlp("wpctl", "wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle", nullptr);
     else if (name == "play-pause" || name == "previous" || name == "next")
         execlp("playerctl", "playerctl", name.c_str(), nullptr);
-    else if (name.starts_with("desktop:"))
+    else if (name == "launch-slack") {
+        if (dispatch({"desktop:slack"}).finish() ||
+            dispatch({"desktop:com.slack.Slack"}).finish() ||
+            dispatch({"desktop:slack_slack"}).finish()) _exit(0);
+        execlp("google-chrome", "google-chrome", "https://app.slack.com/client", nullptr);
+    } else if (name.starts_with("desktop:"))
         execlp("gtk-launch", "gtk-launch", name.c_str() + 8, nullptr);
     else if (name.starts_with("https://"))
         execlp("gio", "gio", "open", name.c_str(), nullptr);

@@ -121,3 +121,21 @@ The first command previews two example readings without touching any settings. T
 Start halfway up the left edge for brightness or the right edge for volume. Slide up to increase or down to decrease. Every 10% of pad height triggers a step during movement, capped at five percentage points per update. The value is read back from GNOME or WirePlumber. Brightness has a 1% minimum, volume can reach 0%, and both are capped at 100%. Native cursor movement remains active. Corner and top-strip actions are off in these modes.
 
 The compact display shows an amber sun or blue speaker beside a slider. It uses Cairo and XWayland. It accepts no pointer input and does not request keyboard focus. If the display is unavailable, the worker tries a desktop notification. The terminal prints the exact percentage and change.
+
+### Draw letters to launch apps
+
+Run `./build/trackpad draw --preview` to practice. Hold three fingers still for about half
+a second and lift them. When the terminal prints **Armed**, draw with one finger near
+the center of the pad. Make the letter roughly a quarter of the pad height. Lift to
+finish and read the result. Hold three fingers again before every new letter.
+
+| Letter | Action |
+|---|---|
+| S | Open the Slack app if available, or open Slack in Google Chrome |
+| C | Open ChatGPT in your default browser |
+| T | Open GNOME Terminal. Draw the top bar, lift, then draw the vertical stem. |
+
+Run `./build/trackpad draw --run` when you want recognized letters to launch apps.
+Both commands accept an optional device ID. Press Ctrl+C to stop. GNOME still
+receives native input, so the pointer may move while you draw. The preview reports
+matches and misses using fixed letter shapes. It keeps no training samples.
