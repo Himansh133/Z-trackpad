@@ -20,3 +20,6 @@ public:
 };
 
 int handoff(std::string_view id);
+
+using FrameHandler = std::function<bool(const Frame&, libevdev*)>;
+OwnerExit supervised_trial(const Touchpad& pad, const FrameHandler& handler);

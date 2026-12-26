@@ -11,7 +11,7 @@ int main() {
     axis.maximum = 1;
     assert(libevdev_enable_event_code(d, EV_ABS, ABS_MT_SLOT, &axis) == 0);
     axis.maximum = 2000;
-    for (int code : {ABS_MT_TRACKING_ID, ABS_MT_POSITION_X, ABS_MT_POSITION_Y})
+    for (int code : {ABS_MT_TRACKING_ID, ABS_MT_POSITION_X, ABS_MT_POSITION_Y, ABS_MT_TOOL_TYPE})
         assert(libevdev_enable_event_code(d, EV_ABS, code, &axis) == 0);
     assert(libevdev_enable_event_code(d, EV_KEY, BTN_LEFT, nullptr) == 0);
     for (int slot : {0, 1}) {
@@ -25,6 +25,11 @@ int main() {
     assert(frame.count == 0);
     assert(capture_frame(d, report, frame) == FrameResult::Ready);
     assert(frame.count == 2 && frame.time_us == 2000045);
+    assert(!frame.palm);
+    assert(libevdev_set_slot_value(d, 1, ABS_MT_TOOL_TYPE, MT_TOOL_PALM) == 0);
+    capture_frame(d, report, frame);
+    assert(frame.palm);
+    libevdev_set_slot_value(d, 1, ABS_MT_TOOL_TYPE, MT_TOOL_FINGER);
     libevdev_set_slot_value(d, 1, ABS_MT_POSITION_X, 42);
     libevdev_set_event_value(d, EV_KEY, BTN_LEFT, 1);
     capture_frame(d, report, frame);

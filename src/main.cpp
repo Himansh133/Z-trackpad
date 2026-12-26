@@ -1,3 +1,4 @@
+#include "zones.hpp"
 #include "actions.hpp"
 #include "mode.hpp"
 #include "observer.hpp"
@@ -53,9 +54,12 @@ void doctor() {
 }
 
 int main(int argc, char** argv) try {
-    constexpr auto usage = "Usage: trackpad [status|stop|doctor|action NAME [--run]|observe [ID or --demo]|handoff --backup-mouse ID|--help|--version]\n";
+    constexpr auto usage = "Usage: trackpad [status|stop|doctor|zones --demo|zones --backup-mouse ID|action NAME [--run]|observe [ID or --demo]|handoff --backup-mouse ID|--help|--version]\n";
     string_view command = argc == 2 ? argv[1] : "";
     if (argc == 1) return run_service(Command::Start);
+    if (argc == 3 && string_view(argv[1]) == "zones" && string_view(argv[2]) == "--demo") return zone_demo();
+    if (argc == 4 && string_view(argv[1]) == "zones" && string_view(argv[2]) == "--backup-mouse")
+        return zone_trial(argv[3]);
     if ((argc == 3 || (argc == 4 && string_view(argv[3]) == "--run")) && string_view(argv[1]) == "action")
         return action_command(argv[2], argc == 4);
     if (argc == 4 && string_view(argv[1]) == "handoff" && string_view(argv[2]) == "--backup-mouse")

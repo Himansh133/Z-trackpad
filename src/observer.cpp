@@ -26,7 +26,11 @@ FrameResult capture_frame(libevdev* device, const input_event& event, Frame& fra
     if (slots <= 0 || slots > static_cast<int>(frame.contacts.size())) return FrameResult::Lost;
     for (int i = 0; i < slots; ++i) {
         int id = libevdev_get_slot_value(device, i, ABS_MT_TRACKING_ID);
-        if (id >= 0) frame.contacts[frame.count++] = {
+        if (id < 0) continue;
+        if (libevdev_has_event_code(device, EV_ABS, ABS_MT_TOOL_TYPE) &&
+            libevdev_get_slot_value(device, i, ABS_MT_TOOL_TYPE) == MT_TOOL_PALM)
+            frame.palm = true;
+        frame.contacts[frame.count++] = {
             id, libevdev_get_slot_value(device, i, ABS_MT_POSITION_X),
             libevdev_get_slot_value(device, i, ABS_MT_POSITION_Y)};
     }

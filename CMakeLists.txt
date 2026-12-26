@@ -51,3 +51,7 @@ target_link_libraries(actions PRIVATE ${SYSTEMD_LIBRARY})
 target_link_libraries(trackpad PRIVATE actions)
 add_unit(actions actions)
 set_tests_properties(actions PROPERTIES TIMEOUT 10)
+
+target_sources(observer PRIVATE src/zones.cpp)
+target_link_libraries(observer PUBLIC actions)
+add_unit(zones observer)

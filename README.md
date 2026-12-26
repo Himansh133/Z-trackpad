@@ -2,7 +2,7 @@
 
 [10-step implementation plan](docs/superpowers/plans/2026-12-26-trackpad.md) · [Feature requirements](feature.md)
 
-Steps 1–7 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
+Steps 1–8 provide a C++20 command-line tool and background service for Ubuntu 24.04. Background controls are disabled. The foreground zone trial is opt-in. The service waits for management commands and never opens an input device. There is no window or tray icon.
 
 ## Try it on your computer
 
@@ -33,7 +33,7 @@ The script needs GCC with C++20 support, Make, libudev-dev, libevdev-dev, libsys
 
 ## When can I try trackpad controls?
 
-The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
+Use the zone demo below to preview your mappings. Drawing is planned for step 9. Step 10 checks performance and packages the release.
 
 ## Detect hardware and check access
 
@@ -91,3 +91,26 @@ Copy [config.example.toml](config.example.toml) to `~/.config/trackpad/config.to
 ```
 
 Only the last command changes volume. The step is a percentage. Volume uses wpctl with a 100% cap. Brightness uses GNOME's power service with a 1% minimum. Supported bindings are `volume-up`, `volume-down`, `brightness-up`, `brightness-down`, `mute`, `play-pause`, `previous`, `next`, an HTTPS URL, `desktop:code.desktop` or another installed desktop ID, and `off`. Media controls require playerctl. Desktop and web launchers use gtk-launch and gio. No shell commands are accepted.
+
+## Try the zones
+
+Run `./build/trackpad zones --demo` for a synthetic preview that reads your configuration. It never opens an input device, changes settings or launches a program.
+
+| Area | Gesture | Default |
+| --- | --- | --- |
+| Left and right edges | Start in the outer 8%, move vertically by at least 10% of pad height, then lift | Brightness on left, volume on right |
+| Top corners | Double-tap one corner | Claude on left, ChatGPT on right |
+| Bottom corners | Double-tap one corner | Mute on left, play/pause on right |
+| Top strip | Tap a third of the strip between corners | Previous, play/pause, next. Disabled unless top_enabled is true |
+
+Corners reserve the outer 12% of both axes. Each tap lasts at most 200 ms with at most 300 ms between taps. Slides apply one configured step per 10% of vertical travel, capped at 20 percentage points per gesture. Keep inside the same region until lift. Clicks, extra fingers and hardware-reported palms cancel recognition. Hardware without palm reporting can still mistake a palm for a finger.
+
+### Optional supervised device trial
+
+Use a backup mouse and an empty, harmless window to check click suppression. Review your mappings first. With touchpad read access and all contacts lifted, run `./build/trackpad zones --backup-mouse 'ID'` from an interactive terminal. Use the exact ID from doctor.
+
+1. During the two-second handoff test, check that a tap produces no click in the focused window. Lift and check that ordinary pointing, clicking and scrolling work after release.
+2. Cancel if any check fails. Otherwise return to the terminal and type `VERIFIED` with your hands off the touchpad. No verification is saved.
+3. The selected pad is reserved for one gesture for up to five seconds. All other touches on that pad are suppressed during this window. Ctrl+C cancels. The program releases the device before running the selected action. After a timeout, lift and retouch.
+
+This trial can change settings or open a real app. It does not enable permanent shortcuts. Live device recovery and click suppression remain unverified on the development laptop.

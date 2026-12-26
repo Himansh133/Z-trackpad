@@ -12,6 +12,7 @@ struct Frame {
     std::array<Contact, 64> contacts{};
     int count{};
     bool left{}, middle{}, right{};
+    bool palm{};
     int64_t time_us{};
 };
 enum class FrameResult { Pending, Ready, Lost };

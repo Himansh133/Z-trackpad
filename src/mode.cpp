@@ -44,7 +44,7 @@ bool clean_boundary(const TouchpadReader& reader) {
     return poll(&input, 1, 0) == 0;
 }
 
-int trial(const Touchpad& pad, int heartbeat) {
+int trial(const Touchpad& pad, int heartbeat, const FrameHandler& handler) {
     Session session;
     TouchpadReader reader(pad);
     SpecialMode mode([&](bool acquire) {
@@ -55,7 +55,7 @@ int trial(const Touchpad& pad, int heartbeat) {
         !clean_boundary(reader)) return 1;
 
     InputSafety safety;
-    auto end = steady_clock::now() + 2s;
+    auto end = steady_clock::now() + (handler ? 5s : 2s);
     pollfd fds[] = {{session.fd(), POLLIN, 0}, {reader.fd, POLLIN, 0}};
     while (steady_clock::now() < end) {
         int rc = poll(fds, 2, 50);
@@ -72,6 +72,10 @@ int trial(const Touchpad& pad, int heartbeat) {
             auto age = microseconds(now.tv_sec * 1000000LL + now.tv_nsec / 1000 - frame.time_us);
             if (safety.should_stop(result, age) || !session.active()) return 1;
             if (steady_clock::now() >= end) break;
+            if (handler && handler(frame, reader.raw)) {
+                mode.release();
+                return 0;
+            }
         }
     }
     mode.release();
@@ -79,14 +83,18 @@ int trial(const Touchpad& pad, int heartbeat) {
 }
 }
 
+OwnerExit supervised_trial(const Touchpad& pad, const FrameHandler& handler) {
+    return supervise_owner([&](int heartbeat) {
+        try { return trial(pad, heartbeat, handler); }
+        catch (const exception&) { return 1; }
+    });
+}
+
 int handoff(string_view id) {
     if (id.empty() || geteuid() == 0) throw runtime_error("Requires a touchpad ID and desktop user.");
     auto pad = select_touchpad(discover_touchpads(), id);
     cout << "Testing native handoff for two seconds on " << pad.name << endl;
-    auto result = supervise_owner([&](int heartbeat) {
-        try { return trial(pad, heartbeat); }
-        catch (const exception&) { return 1; }
-    });
+    auto result = supervised_trial(pad, {});
     if (result != OwnerExit::Completed)
         throw runtime_error("Handoff cancelled. Check permissions, session and lifted contacts.");
     cout << "Trial ended. Verify native pointer, clicks and scrolling.\n";
