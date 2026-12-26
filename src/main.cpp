@@ -1,3 +1,4 @@
+#include "hud.hpp"
 #include "zones.hpp"
 #include "actions.hpp"
 #include "mode.hpp"
@@ -54,7 +55,7 @@ void doctor() {
 }
 
 int main(int argc, char** argv) try {
-    constexpr auto usage = "Usage: trackpad [status|stop|doctor|zones --demo|zones --preview [ID]|zones --volume [ID]|zones --confirm [ID]|action NAME [--run]|observe [ID or --demo]|--help|--version]\n";
+    constexpr auto usage = "Usage: trackpad [status|stop|doctor|hud-demo|zones --demo|zones --preview [ID]|zones --sliders [ID]|zones --volume [ID]|zones --brightness [ID]|zones --confirm [ID]|action NAME [--run]|observe [ID or --demo]|--help|--version]\n";
     string_view command = argc == 2 ? argv[1] : "";
     if (argc == 1) return run_service(Command::Start);
     if (argc == 3 && string_view(argv[1]) == "zones" && string_view(argv[2]) == "--demo") return zone_demo();
@@ -63,12 +64,15 @@ int main(int argc, char** argv) try {
         string_view id = argc == 4 ? argv[3] : "";
         if (option == "--preview") return zone_observe(id, ZoneMode::Preview);
         if (option == "--confirm") return zone_observe(id, ZoneMode::Confirm);
+        if (option == "--sliders") return zone_observe(id, ZoneMode::Sliders);
+        if (option == "--brightness") return zone_observe(id, ZoneMode::Brightness);
         if (option == "--volume") return zone_observe(id, ZoneMode::Volume);
     }
     if ((argc == 3 || (argc == 4 && string_view(argv[3]) == "--run")) && string_view(argv[1]) == "action")
         return action_command(argv[2], argc == 4);
     if ((argc == 2 || argc == 3) && string_view(argv[1]) == "observe")
         return observe(argc == 3 ? argv[2] : "");
+    if (command == "hud-demo") return hud_demo();
     if (command == "status") return run_service(Command::Status);
     if (command == "stop") return run_service(Command::Stop);
     if (command == "--help") cout << usage;

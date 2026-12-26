@@ -16,3 +16,6 @@ fi
 output=$("$app" zones --preview nonexistent 2>&1) && exit 1
 if echo "$output" | grep -F 'Preview only'; then exit 1; fi
 "$app" --help | grep -F "zones --volume"
+"$app" --help | grep -F "zones --brightness"
+"$app" --help | grep -F "zones --sliders"
+"$app" --help | grep -F "hud-demo"

@@ -2,7 +2,7 @@
 #include "zones.hpp"
 #include <iosfwd>
 
-enum class ZoneMode { Preview, Confirm, Volume };
+enum class ZoneMode { Preview, Confirm, Volume, Brightness, Sliders };
 
 class ZonePreview {
     Zones zones;

@@ -29,11 +29,11 @@ Edit [the CLI](src/main.cpp) or [the service](src/service.cpp). Stop any running
 ./build/trackpad
 ```
 
-The script needs GCC with C++20 support, Make, libudev-dev, libevdev-dev, libsystemd-dev, libtomlplusplus-dev and CMake 3.20 or later. On this computer it can use the local CMake copy and headers in build/tools. A fresh checkout or removal of that directory requires CMake on PATH. Tests use their own temporary runtime directory. They do not stop your normal service.
+The script needs GCC with C++20 support, Make, libudev-dev, libevdev-dev, libsystemd-dev, libtomlplusplus-dev, libcairo2-dev, libx11-dev, libxext-dev, libxrandr-dev and CMake 3.20 or later. On this computer it can use the local CMake copy and headers in build/tools. A fresh checkout or removal of that directory requires CMake on PATH. Tests use their own temporary runtime directory. They do not stop your normal service.
 
 ## When can I try trackpad controls?
 
-Run `./build/trackpad zones --preview` for detection only. Run `./build/trackpad zones --volume` for live volume adjustment. Press Ctrl+C to stop. Drawing is planned for step 9. Step 10 checks performance and packages the release.
+Run `./build/trackpad zones --preview` for detection only. Run `./build/trackpad zones --sliders` to adjust brightness and volume while sliding. Press Ctrl+C to stop. Drawing is planned for step 9. Step 10 checks performance and packages the release.
 
 ## Detect hardware and check access
 
@@ -97,7 +97,7 @@ Run `./build/trackpad zones --demo` for a synthetic preview that reads your conf
 | Bottom corners | Double-tap one corner | Mute on left, play/pause on right |
 | Top strip | Tap a third of the strip between corners | Previous, play/pause, next. Disabled unless top_enabled is true |
 
-Corners reserve the outer 12% of both axes. Each tap lasts at most 200 ms with at most 300 ms between taps. Slides apply one configured step per 10% of vertical travel, capped at 20 percentage points per gesture. After an edge start, the finger may drift up to 18% of pad width from the edge or finish in a corner. Clicks, extra fingers and hardware-reported palms cancel recognition. Hardware without palm reporting can still mistake a palm for a finger.
+Corners reserve the outer 12% of both axes. Each tap lasts at most 200 ms with at most 300 ms between taps. In preview and confirmation modes, slides apply one configured step per 10% of vertical travel, capped at 20 percentage points per gesture. After an edge start, the finger may drift up to 18% of pad width from the edge or finish in a corner. Clicks, extra fingers and hardware-reported palms cancel recognition. Hardware without palm reporting can still mistake a palm for a finger.
 
 ### Verify on your own laptop
 
@@ -109,6 +109,15 @@ Corners reserve the outer 12% of both axes. Each tap lasts at most 200 ms with a
 
 After these checks, `./build/trackpad zones --confirm` listens until the first match, closes the reader and shows the proposed action. Type `RUN` to apply it once. Enter or Ctrl+C cancels. Normal desktop input remains active throughout. The older handoff and backup-mouse commands are rejected.
 
-### Live volume only
+### Live brightness and volume
 
-Run `./build/trackpad zones --volume` after checking the preview. Start about halfway up the right edge, slide up or down and lift. Each recognized swipe immediately requests a change of at most five percentage points through wpctl. Other zones cannot run actions in this mode. Stop with Ctrl+C. GNOME continues to receive all movements and taps, so the cursor can move during swipes. No background service is required. The terminal shows requests. Check the actual level with `wpctl get-volume @DEFAULT_AUDIO_SINK@` in another terminal.
+```sh
+./build/trackpad hud-demo
+./build/trackpad zones --sliders
+```
+
+The first command previews two example readings without touching any settings. The second listens for both edges until Ctrl+C. To use only one side, run `./build/trackpad zones --brightness` or `./build/trackpad zones --volume`.
+
+Start halfway up the left edge for brightness or the right edge for volume. Slide up to increase or down to decrease. Every 10% of pad height triggers a step during movement, capped at five percentage points per update. The value is read back from GNOME or WirePlumber. Brightness has a 1% minimum, volume can reach 0%, and both are capped at 100%. Native cursor movement remains active. Corner and top-strip actions are off in these modes.
+
+The compact display shows an amber sun or blue speaker beside a slider. It uses Cairo and XWayland. It accepts no pointer input and does not request keyboard focus. If the display is unavailable, the worker tries a desktop notification. The terminal prints the exact percentage and change.

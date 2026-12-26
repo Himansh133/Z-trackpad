@@ -18,7 +18,7 @@ class Zones {
 public:
     Zones(Config config, Bounds bounds) : config(config), bounds(bounds) {}
     std::string_view feedback() const { return hint; }
-    std::optional<Action> match_zone(const Frame& frame);
+    std::optional<Action> match_zone(const Frame& frame, bool live = false);
 };
 
 int zone_demo();

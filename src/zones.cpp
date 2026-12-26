@@ -20,7 +20,7 @@ int region(double x, double y) {
 }
 }
 
-optional<Action> Zones::match_zone(const Frame& frame) {
+optional<Action> Zones::match_zone(const Frame& frame, bool live) {
     if (!blocked) hint = {};
     if (frame.palm || frame.count > 1 || frame.left || frame.right || frame.middle ||
         bounds.max_x <= bounds.min_x || bounds.max_y <= bounds.min_y) blocked = true;
@@ -54,6 +54,11 @@ optional<Action> Zones::match_zone(const Frame& frame) {
                                 : "Contact changed or left its starting zone.";
             blocked = true;
             prior = none;
+        } else if (live && slider && abs(y0 - y) >= .10 - 1e-9) {
+            string target = zone == left_edge ? "brightness-" : "volume-";
+            target += y < y0 ? "up" : "down";
+            y0 = y;
+            return Action{target, min(config.step, 5)};
         }
         return nullopt;
     }
@@ -61,6 +66,7 @@ optional<Action> Zones::match_zone(const Frame& frame) {
     int completed = zone;
     zone = none;
     if (completed == left_edge || completed == right_edge) {
+        if (live) return nullopt;
         double distance = y0 - y;
         int steps = static_cast<int>(abs(distance) * 10 + 1e-6);
         if (steps == 0) {
