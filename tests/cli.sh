@@ -26,3 +26,12 @@ for args in "handoff" "handoff ID" "handoff --backup-mouse"; do
     "$app" $args || code=$?
     test "$code" = 2
 done
+"$app" action volume-up | grep "Preview: volume-up"
+config=$(mktemp -d)
+trap 'rm -f "$config/trackpad/config.toml"; rmdir "$config/trackpad" "$config"' EXIT
+mkdir "$config/trackpad"
+export XDG_CONFIG_HOME=$config
+printf 'top_left = "mute"\nstep = 9\n' > "$config/trackpad/config.toml"
+"$app" action top_left | grep 'Preview: mute (step 9%)'
+printf 'step = -1\n' > "$config/trackpad/config.toml"
+if "$app" action mute; then exit 1; fi

@@ -2,7 +2,7 @@
 
 [10-step implementation plan](docs/superpowers/plans/2026-12-26-trackpad.md) · [Feature requirements](feature.md)
 
-Steps 1–6 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
+Steps 1–7 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
 
 ## Try it on your computer
 
@@ -29,11 +29,11 @@ Edit [the CLI](src/main.cpp) or [the service](src/service.cpp). Stop any running
 ./build/trackpad
 ```
 
-The script needs GCC with C++20 support, Make, libudev-dev, libevdev-dev, libsystemd-dev and CMake 3.20 or later. On this computer it can use the local CMake copy and headers in build/tools. A fresh checkout or removal of that directory requires CMake on PATH. Tests use their own temporary runtime directory. They do not stop your normal service.
+The script needs GCC with C++20 support, Make, libudev-dev, libevdev-dev, libsystemd-dev, libtomlplusplus-dev and CMake 3.20 or later. On this computer it can use the local CMake copy and headers in build/tools. A fresh checkout or removal of that directory requires CMake on PATH. Tests use their own temporary runtime directory. They do not stop your normal service.
 
 ## When can I try trackpad controls?
 
-Step 7 adds configurable actions. The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
+The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
 
 ## Detect hardware and check access
 
@@ -79,3 +79,15 @@ The 250 ms watchdog supervises the handoff trial and simulated owners. The test 
 Use a backup mouse and save your work first. With an unlocked local desktop, run `./build/trackpad handoff --backup-mouse 'ID'` using the exact ID from doctor. The flag confirms you have a backup mouse. It does not detect one. Lift all fingers and release all buttons before pressing Enter.
 
 The supervised test temporarily blocks touchpad input for about two seconds. It never replays events or triggers actions. Ctrl+C cancels. Once it ends, lift your fingers, then try a fresh pointer movement, click and scroll. Do not enable controls on a device that fails any check. Neither the service nor the observer grabs devices.
+
+## Configure and preview actions
+
+Copy [config.example.toml](config.example.toml) to `~/.config/trackpad/config.toml` if you want overrides. An absolute XDG_CONFIG_HOME replaces ~/.config. Changes apply on the next invocation. Unknown keys, invalid bindings and step sizes outside 1–20 are rejected.
+
+```sh
+./build/trackpad action top_left
+./build/trackpad action volume-down
+./build/trackpad action volume-down --run
+```
+
+Only the last command changes volume. The step is a percentage. Volume uses wpctl with a 100% cap. Brightness uses GNOME's power service with a 1% minimum. Supported bindings are `volume-up`, `volume-down`, `brightness-up`, `brightness-down`, `mute`, `play-pause`, `previous`, `next`, an HTTPS URL, `desktop:code.desktop` or another installed desktop ID, and `off`. Media controls require playerctl. Desktop and web launchers use gtk-launch and gio. No shell commands are accepted.

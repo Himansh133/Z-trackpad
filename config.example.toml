@@ -1,0 +1,10 @@
+# Copy to ~/.config/trackpad/config.toml and edit the bindings you want.
+step = 5
+top_left = "https://claude.ai"
+top_right = "https://chatgpt.com"
+bottom_left = "mute"
+bottom_right = "play-pause"
+top_enabled = false
+top_previous = "previous"
+top_middle = "play-pause"
+top_next = "next"
