@@ -17,3 +17,13 @@ struct Frame {
 enum class FrameResult { Pending, Ready, Lost };
 FrameResult capture_frame(libevdev* device, const input_event& event, Frame& frame);
 int observe(std::string_view id);
+
+struct Touchpad;
+struct TouchpadReader {
+    int fd = -1;
+    libevdev* raw = nullptr;
+    explicit TouchpadReader(const Touchpad& pad);
+    TouchpadReader(const TouchpadReader&) = delete;
+    ~TouchpadReader();
+    FrameResult read_frame(Frame& frame);
+};

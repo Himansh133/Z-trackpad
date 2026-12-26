@@ -21,3 +21,8 @@ test "$counts" = "0,1,2,1,0"
 code=0
 "$app" observe /dev/input/event4 || code=$?
 test "$code" = 1
+for args in "handoff" "handoff ID" "handoff --backup-mouse"; do
+    code=0
+    "$app" $args || code=$?
+    test "$code" = 2
+done

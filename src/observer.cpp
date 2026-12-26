@@ -66,7 +66,10 @@ int demo() {
     return 0;
 }
 
-FrameResult read_frame(libevdev* dev, Frame& frame) {
+}
+
+FrameResult TouchpadReader::read_frame(Frame& frame) {
+    auto* dev = raw;
     input_event event{};
     for (;;) {
         int rc = libevdev_next_event(dev, LIBEVDEV_READ_FLAG_NORMAL, &event);
@@ -77,6 +80,33 @@ FrameResult read_frame(libevdev* dev, Frame& frame) {
         if (result != FrameResult::Pending) return result;
     }
 }
+
+TouchpadReader::TouchpadReader(const Touchpad& pad) {
+    try {
+        fd = open(pad.node.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+        if (fd < 0) throw runtime_error("Cannot open the selected touchpad.");
+        if (libevdev_new_from_fd(fd, &raw) < 0) throw runtime_error("Cannot initialize libevdev.");
+
+        if (select_touchpad(discover_touchpads(), pad.id).node != pad.node ||
+            !libevdev_get_name(raw) || pad.name != libevdev_get_name(raw) ||
+            libevdev_has_event_code(raw, EV_KEY, KEY_A) ||
+            !libevdev_has_event_code(raw, EV_ABS, ABS_MT_POSITION_X) ||
+            !libevdev_has_event_code(raw, EV_ABS, ABS_MT_POSITION_Y) ||
+            !libevdev_has_event_code(raw, EV_ABS, ABS_MT_TRACKING_ID) ||
+            libevdev_get_num_slots(raw) <= 0 || libevdev_get_num_slots(raw) > 64 ||
+            libevdev_set_clock_id(raw, CLOCK_MONOTONIC) < 0)
+            throw runtime_error("Touchpad changed or lacks required capabilities.");
+
+    } catch (...) {
+        if (raw) libevdev_free(raw);
+        if (fd >= 0) close(fd);
+        throw;
+    }
+}
+
+TouchpadReader::~TouchpadReader() {
+    libevdev_free(raw);
+    close(fd);
 }
 
 int observe(string_view id) {
@@ -84,22 +114,8 @@ int observe(string_view id) {
     if (geteuid() == 0) throw runtime_error("Run observe as your desktop user.");
     auto pad = select_touchpad(discover_touchpads(), id);
     Session session;
-    int fd = open(pad.node.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
-    if (fd < 0) throw runtime_error("Cannot open the selected touchpad.");
-    struct Close { int fd; ~Close() { close(fd); } } guard{fd};
-    libevdev* raw = nullptr;
-    if (libevdev_new_from_fd(fd, &raw) < 0) throw runtime_error("Cannot initialize libevdev.");
-    Device dev(raw, libevdev_free);
-    if (select_touchpad(discover_touchpads(), pad.id).node != pad.node ||
-        !libevdev_get_name(raw) || pad.name != libevdev_get_name(raw) ||
-        libevdev_has_event_code(raw, EV_KEY, KEY_A) ||
-        !libevdev_has_event_code(raw, EV_ABS, ABS_MT_POSITION_X) ||
-        !libevdev_has_event_code(raw, EV_ABS, ABS_MT_POSITION_Y) ||
-        !libevdev_has_event_code(raw, EV_ABS, ABS_MT_TRACKING_ID) ||
-        libevdev_get_num_slots(raw) <= 0 || libevdev_get_num_slots(raw) > 64 ||
-        libevdev_set_clock_id(raw, CLOCK_MONOTONIC) < 0)
-        throw runtime_error("Touchpad changed or lacks required capabilities.");
-
+    TouchpadReader reader(pad);
+    int fd = reader.fd;
     cout << "Observing " << pad.name << " (read-only). Ctrl+C to stop." << endl;
     pollfd inputs[] = {{session.fd(), POLLIN, 0}, {fd, POLLIN, 0}};
     InputSafety safety;
@@ -118,7 +134,7 @@ int observe(string_view id) {
         if (!(inputs[1].revents & POLLIN)) continue;
         Frame frame;
         for (;;) {
-            auto result = read_frame(raw, frame);
+            auto result = reader.read_frame(frame);
             if (result == FrameResult::Pending) break;
             // A busy device can keep libevdev readable across a session switch.
             if (result == FrameResult::Ready && !session.active()) {

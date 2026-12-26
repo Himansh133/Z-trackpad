@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 #include "observer.hpp"
 #include <chrono>
@@ -11,6 +12,6 @@ public:
 };
 
 enum class OwnerExit { Completed, Failed, TimedOut };
-using OwnerLoop = int (*)(int heartbeat_fd);
+using OwnerLoop = std::function<int(int)>;
 OwnerExit supervise_owner(OwnerLoop run);
 bool report_progress(int heartbeat_fd);

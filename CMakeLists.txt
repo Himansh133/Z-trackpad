@@ -38,3 +38,7 @@ add_unit(observer observer)
 target_sources(observer PRIVATE src/safety.cpp)
 add_unit(safety observer)
 set_tests_properties(safety PROPERTIES TIMEOUT 5)
+
+target_sources(observer PRIVATE src/mode.cpp)
+add_unit(mode observer)
+set_tests_properties(mode PROPERTIES TIMEOUT 5)

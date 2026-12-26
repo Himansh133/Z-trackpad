@@ -2,7 +2,7 @@
 
 [10-step implementation plan](docs/superpowers/plans/2026-12-26-trackpad.md) · [Feature requirements](feature.md)
 
-Steps 1–5 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
+Steps 1–6 provide a C++20 command-line tool and background service for Ubuntu 24.04. Controls are disabled. The service waits for management commands and never opens an input device. There is no window or tray icon.
 
 ## Try it on your computer
 
@@ -33,7 +33,7 @@ The script needs GCC with C++20 support, Make, libudev-dev, libevdev-dev, libsys
 
 ## When can I try trackpad controls?
 
-Step 6 will test safe switching. Step 7 adds configurable actions. The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
+Step 7 adds configurable actions. The first planned physical shortcuts are edge and corner controls in step 8, followed by drawing in step 9. Step 10 checks performance and packages the release.
 
 ## Detect hardware and check access
 
@@ -72,4 +72,10 @@ Run `./check.sh` to rebuild, then `./build/test_safety` to see the watchdog test
 
 Live `observe` compares each complete frame with the monotonic clock. Three consecutive frames over 25 ms late end observation. A timely frame resets the count. Stream loss or disconnect ends observation immediately. Restart explicitly with `./build/trackpad observe`. The independent management service stays idle and holds no touchpad handle.
 
-The 250 ms watchdog currently supervises a simulated owner only. The test checks that an idle loop can report progress without finger movement and that a frozen process is terminated and reaped. Ordinary observation adds no watchdog timer. Real exclusive control and device recovery remain disabled pending step 6. Scheduling delays can extend the measured timeout.
+The 250 ms watchdog supervises the handoff trial and simulated owners. The test checks that an idle loop can report progress without finger movement and that a frozen process is terminated and reaped. Ordinary observation adds no watchdog timer. Scheduling delays can extend the measured timeout.
+
+## Test a short handoff
+
+Use a backup mouse and save your work first. With an unlocked local desktop, run `./build/trackpad handoff --backup-mouse 'ID'` using the exact ID from doctor. The flag confirms you have a backup mouse. It does not detect one. Lift all fingers and release all buttons before pressing Enter.
+
+The supervised test temporarily blocks touchpad input for about two seconds. It never replays events or triggers actions. Ctrl+C cancels. Once it ends, lift your fingers, then try a fresh pointer movement, click and scroll. Do not enable controls on a device that fails any check. Neither the service nor the observer grabs devices.
