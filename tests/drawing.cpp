@@ -14,6 +14,15 @@ int main() {
     assert(recognize(c) == 'C');
     assert(recognize(s) == 'S');
     assert(recognize(bar, stem) == 'T');
+    assert(recognize(stem, bar) == 'T');
+    assert(recognize(bar, {{4,1},{4,2},{4,4}}) == 'T');
+    Stroke joined{{0,0},{4,0},{8,0},{6,0},{4,0},{4,5},{4,10}};
+    assert(recognize(joined) == 'T');
+    reverse(joined.begin(), joined.end());
+    assert(recognize(joined) == 'T');
+    assert(recognize({{8,0},{4,0},{0,0},{2,0},{4,0},{4,5},{4,10}}) == 'T');
+    assert(recognize({{0,0},{4,0},{8,0},{8,5},{8,10}}) == 0);
+    assert(recognize(bar, {{4,-5},{4,0},{4,5}}) == 0);
     assert(recognize(bar) == 0);
     assert(recognize(stem) == 0);
     assert(recognize({{1,1},{2,2},{3,3},{4,4}}) == 0);
@@ -56,6 +65,11 @@ int main() {
     arm();
     assert(line(bar, 4) == 0);
     assert(line(stem, 5) == 'T');
+    arm();
+    assert(line(stem, 4) == 0);
+    assert(line(bar, 5) == 'T');
+    arm();
+    assert(line(joined, 4) == 'T');
     arm();
     assert(send({{4,400,400}}) == 0);
     assert(send({{5,430,400}}) == 0);

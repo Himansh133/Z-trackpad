@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <span>
 #include <stdexcept>
 #include <sys/wait.h>
 
@@ -38,12 +39,12 @@ array<DrawPoint, samples> normalized(const Stroke& points) {
     return result;
 }
 
-bool straight(const Stroke& stroke, bool horizontal) {
+bool straight(span<const DrawPoint> stroke, bool horizontal, double minimum = .08) {
     if (stroke.size() < 2) return false;
     auto a = stroke.front(), b = stroke.back();
     if (!horizontal) { swap(a.x, a.y); swap(b.x, b.y); }
     double span = abs(b.x - a.x);
-    if (span < .08 || abs(b.y - a.y) > .22 * span) return false;
+    if (span < minimum || abs(b.y - a.y) > .22 * span) return false;
     double length = 0;
     for (size_t i = 0; i < stroke.size(); ++i) {
         double side = horizontal ? stroke[i].y : stroke[i].x;
@@ -52,19 +53,42 @@ bool straight(const Stroke& stroke, bool horizontal) {
     }
     return length < 1.3 * span;
 }
+bool tee(span<const DrawPoint> bar, span<const DrawPoint> stem) {
+    if (!straight(bar, true) || !straight(stem, false)) return false;
+    const auto a = bar.front(), b = bar.back();
+    const auto top = stem.front().y < stem.back().y ? stem.front() : stem.back();
+    const double width = abs(a.x - b.x);
+    const double height = abs(stem.front().y - stem.back().y);
+    return abs(top.x - (a.x + b.x) / 2) < .25 * width &&
+           abs(top.y - (a.y + b.y) / 2) < max(.24 * height, .15 * width) &&
+           height > .30 * width && height < 3.5 * width;
+}
+
+bool continuous_tee(span<const DrawPoint> path) {
+    if (path.size() < 4) return false;
+    auto turn = max_element(path.begin() + 1, path.end(), [&](auto a, auto b) {
+        return abs(a.x - path.front().x) < abs(b.x - path.front().x);
+    });
+    if (turn >= path.end() - 2) return false;
+    const DrawPoint midpoint{(path.front().x + turn->x) / 2, (path.front().y + turn->y) / 2};
+    auto join = min_element(turn + 1, path.end() - 1, [&](auto a, auto b) {
+        return distance(a, midpoint) < distance(b, midpoint);
+    });
+    const size_t turn_index = turn - path.begin(), join_index = join - path.begin();
+    return tee(path.first(turn_index + 1), path.subspan(join_index)) &&
+           straight(path.subspan(turn_index, join_index - turn_index + 1), true, .035);
+}
 }
 
 char recognize(const Stroke& first, const Stroke& second) {
-    if (!second.empty()) {
-        if (!straight(first, true) || !straight(second, false)) return 0;
-        auto a = first.front(), b = first.back();
-        auto top = min(second.front().y, second.back().y);
-        double width = abs(a.x - b.x);
-        double height = abs(second.front().y - second.back().y);
-        double center = (second.front().x + second.back().x) / 2;
-        return abs(center - (a.x + b.x) / 2) < .22 * width &&
-               abs(top - (a.y + b.y) / 2) < .24 * height &&
-               height > .55 * width && height < 2.5 * width ? 'T' : 0;
+    if (!second.empty()) return tee(first, second) || tee(second, first) ? 'T' : 0;
+    if (first.size() >= 4) {
+        if (first.front().y <= first.back().y) {
+            if (continuous_tee(first)) return 'T';
+        } else {
+            Stroke reversed(first.rbegin(), first.rend());
+            if (continuous_tee(reversed)) return 'T';
+        }
     }
     if (first.size() < 6) return 0;
     auto [left, right] = minmax_element(first.begin(), first.end(),
@@ -104,7 +128,7 @@ char Drawing::update(const Frame& frame, ostream& out) {
         if (!reason.empty() && (phase == Phase::Armed || phase == Phase::Drawing)) out << reason << endl;
         phase = frame.count ? Phase::Blocked : Phase::Idle;
         stroke.clear();
-        bar.clear();
+        first_line.clear();
     };
     if (frame.palm || frame.left || frame.middle || frame.right || frame.count > 3) {
         reject("Drawing cancelled. Use one finger and avoid clicking.");
@@ -161,13 +185,17 @@ char Drawing::update(const Frame& frame, ostream& out) {
             (frame.count == 1 && frame.contacts[0].id != finger)) {
             reject("Drawing cancelled. Hold three fingers to try again.");
         } else if (!frame.count) {
-            char letter = bar.empty() ? recognize(stroke) : recognize(bar, stroke);
-            if (!letter && bar.empty() && straight(stroke, true)) {
-                bar.swap(stroke);
-                phase = Phase::Armed;
-                since = frame.time_us;
-                out << "Possible T. Draw the vertical stem through the middle of the bar." << endl;
-                break;
+            char letter = first_line.empty() ? recognize(stroke) : recognize(first_line, stroke);
+            if (!letter && first_line.empty()) {
+                const bool horizontal = straight(stroke, true);
+                if (horizontal || straight(stroke, false)) {
+                    first_line.swap(stroke);
+                    phase = Phase::Armed;
+                    since = frame.time_us;
+                    out << (horizontal ? "Possible T. Draw the stem from the middle of the bar."
+                                       : "Possible T. Draw the bar across the top of the stem.") << endl;
+                    break;
+                }
             }
             reject(letter ? string_view{} : "No match. Hold three fingers to retry.");
             return letter;

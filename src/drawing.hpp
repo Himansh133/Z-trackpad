@@ -14,7 +14,7 @@ class Drawing {
     Phase phase = Phase::Idle;
     Bounds bounds;
     std::array<Contact, 3> held{};
-    Stroke stroke, bar;
+    Stroke stroke, first_line;
     int finger{};
     int64_t since{};
 public:

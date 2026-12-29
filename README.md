@@ -133,7 +133,7 @@ finish and read the result. Hold three fingers again before every new letter.
 |---|---|
 | S | Open the Slack app if available, or open Slack in Google Chrome |
 | C | Open ChatGPT in your default browser |
-| T | Open GNOME Terminal. Draw the top bar, lift, then draw the vertical stem. |
+| T | Open GNOME Terminal. Draw the bar and stem in either order, lifting between them. For one continuous stroke, draw across the bar, back to its center, then down the stem. |
 
 Run `./build/trackpad draw --run` when you want recognized letters to launch apps.
 Both commands accept an optional device ID. Press Ctrl+C to stop. GNOME still
